@@ -22,7 +22,7 @@
     filename: sury-php
     state: present
 
-- name: Install PHP {{ devruntimes_php_version }} CLI and the extensions Composer needs
+- name: Install the PHP CLI and the extensions Composer needs, PHP {{ devruntimes_php_version }}
   become: true
   ansible.builtin.apt:
     name: "{{ devruntimes_php_packages }}"
@@ -77,7 +77,7 @@
     - devruntimes_php_modules.rc == 0
     - devruntimes_php_missing | length > 0
 
-- name: Check php is PHP {{ devruntimes_php_version }} with the CLI extensions enabled
+- name: Check the CLI extensions are enabled and php runs PHP {{ devruntimes_php_version }}
   ansible.builtin.command: php -r 'echo PHP_MAJOR_VERSION, ".", PHP_MINOR_VERSION, PHP_EOL; foreach (get_loaded_extensions() as $e) echo $e, PHP_EOL;'
   when: not ansible_check_mode
   register: devruntimes_php_modules_after
