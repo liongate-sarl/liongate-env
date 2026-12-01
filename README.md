@@ -10,7 +10,7 @@ Official company development environment repository. Contains workstation provis
 - Node.js, npm and pnpm via NVM
 - Python via pyenv
 - Java via SDKMAN
-- PHP and Composer (with Xdebug and PCOV)
+- PHP 8.5 from packages.sury.org and Composer (with Xdebug, PCOV and phpredis)
 - PostgreSQL and MySQL servers (Docker containers)
 - AWS CLI
 - kubectl & Helm

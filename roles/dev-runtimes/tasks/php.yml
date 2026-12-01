@@ -1,10 +1,49 @@
 ---
-- name: Install PHP CLI and the extensions Composer needs
+- name: Create the apt keyrings directory
+  become: true
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    mode: "0755"
+
+- name: Add the PHP repository (packages.sury.org) signing key
+  become: true
+  retries: 3
+  delay: 5
+  ansible.builtin.get_url:
+    url: "{{ devruntimes_php_repo_key_url }}"
+    dest: /etc/apt/keyrings/sury-php.gpg
+    mode: "0644"
+
+- name: Add the PHP repository (packages.sury.org)
+  become: true
+  ansible.builtin.apt_repository:
+    repo: "deb [signed-by=/etc/apt/keyrings/sury-php.gpg] {{ devruntimes_php_repo_url }} {{ ansible_distribution_release }} main"
+    filename: sury-php
+    state: present
+
+- name: Install the PHP CLI and the extensions Composer needs, PHP {{ devruntimes_php_version }}
   become: true
   ansible.builtin.apt:
     name: "{{ devruntimes_php_packages }}"
     state: present
     update_cache: true
+
+# Machines provisioned before keep the archive's PHP 8.3 next to it.
+- name: Find which PHP the php command runs
+  ansible.builtin.command: readlink -f /etc/alternatives/php
+  register: devruntimes_php_alternative
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Make php run PHP {{ devruntimes_php_version }}
+  become: true
+  ansible.builtin.command: "update-alternatives --set php /usr/bin/php{{ devruntimes_php_version }}"
+  changed_when: true
+  when:
+    - not ansible_check_mode
+    - devruntimes_php_alternative.stdout != '/usr/bin/php' ~ devruntimes_php_version
 
 - name: Install Composer (version {{ devruntimes_composer_version }})
   become: true
@@ -19,7 +58,7 @@
     mode: "0755"
 
 - name: List the enabled PHP CLI extensions
-  ansible.builtin.command: php -m
+  ansible.builtin.command: "php{{ devruntimes_php_version }} -m"
   register: devruntimes_php_modules
   changed_when: false
   check_mode: false
@@ -32,19 +71,20 @@
     devruntimes_php_missing: >-
       {{ devruntimes_php_extensions
          | difference(devruntimes_php_modules.stdout_lines | map('lower')) }}
-  ansible.builtin.command: "phpenmod -s cli {{ devruntimes_php_missing | join(' ') }}"
+  ansible.builtin.command: "phpenmod -v {{ devruntimes_php_version }} -s cli {{ devruntimes_php_missing | join(' ') }}"
   changed_when: true
   when:
     - devruntimes_php_modules.rc == 0
     - devruntimes_php_missing | length > 0
 
-- name: Check the PHP CLI extensions are enabled
-  ansible.builtin.command: php -m
+- name: Check the CLI extensions are enabled and php runs PHP {{ devruntimes_php_version }}
+  ansible.builtin.command: php -r 'echo PHP_MAJOR_VERSION, ".", PHP_MINOR_VERSION, PHP_EOL; foreach (get_loaded_extensions() as $e) echo $e, PHP_EOL;'
   when: not ansible_check_mode
   register: devruntimes_php_modules_after
   changed_when: false
   check_mode: false
   failed_when: >-
-    devruntimes_php_extensions
-    | difference(devruntimes_php_modules_after.stdout_lines | map('lower'))
-    | length > 0
+    devruntimes_php_modules_after.stdout_lines[0] != devruntimes_php_version
+    or devruntimes_php_extensions
+       | difference(devruntimes_php_modules_after.stdout_lines | map('lower'))
+       | length > 0
