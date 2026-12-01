@@ -15,20 +15,28 @@ devruntimes_python_version: "3.12.7"
 # "not a valid java version" (list them with `sdk list java | grep tem`).
 devruntimes_java_version: "21.0.12+1.1-tem"
 
-# PHP (system package from the Ubuntu LTS archive) and Composer (pinned phar,
-# checked against the sha256 published by getcomposer.org)
+# PHP from Ondřej Surý's repository (packages.sury.org, which replaced the
+# frozen ppa:ondrej/php): the Ubuntu LTS archive stops at 8.3 and omega-bank
+# requires ^8.5. `php` points to this version. Composer is a pinned phar,
+# checked against the sha256 published by getcomposer.org.
+devruntimes_php_version: "8.5"
+devruntimes_php_repo_key_url: https://packages.sury.org/php/apt.gpg
+devruntimes_php_repo_url: https://packages.sury.org/php/
 devruntimes_composer_version: "2.11.1"
 devruntimes_php_packages:
-  - php-bcmath
-  - php-cli
-  - php-curl
-  - php-intl
-  - php-mbstring
-  - php-pcov
-  - php-pgsql
-  - php-xdebug
-  - php-xml
-  - php-zip
+  - "php{{ devruntimes_php_version }}-bcmath"
+  - "php{{ devruntimes_php_version }}-cli"
+  - "php{{ devruntimes_php_version }}-curl"
+  - "php{{ devruntimes_php_version }}-intl"
+  - "php{{ devruntimes_php_version }}-mbstring"
+  - "php{{ devruntimes_php_version }}-pcov"
+  - "php{{ devruntimes_php_version }}-pgsql"
+  # phpredis client: Laravel apps with REDIS_CLIENT=phpredis (the Redis server
+  # itself runs in each project's Docker stack)
+  - "php{{ devruntimes_php_version }}-redis"
+  - "php{{ devruntimes_php_version }}-xdebug"
+  - "php{{ devruntimes_php_version }}-xml"
+  - "php{{ devruntimes_php_version }}-zip"
   - unzip
 
 # PHP CLI extensions that must be enabled (names as in conf.d/*.ini).
@@ -55,6 +63,7 @@ devruntimes_php_extensions:
   - phar
   - posix
   - readline
+  - redis
   - shmop
   - simplexml
   - sockets
